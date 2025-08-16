@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verti — Client Portal</title>
+  <meta name="description" content="Verti Concierge — Client Portal" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #f6fbff;
+      --bg-2:#ecfff7;
+      --text:#0b1324;
+      --muted:#5b6b7b;
+      --card: rgba(255,255,255,.92);
+      --card-2: rgba(255,255,255,.86);
+      --line: rgba(15,23,42,.08);
+      --emerald:#10b981; --teal:#14b8a6; --cyan:#06b6d4; --blue:#3b82f6; --indigo:#6366f1; --leaf:#22c55e;
+      --chip-bg:#ecfdf5; --chip-b:#a7f3d0; --chip-text:#065f46;
+      --glow-main: 0 14px 36px rgba(16,185,129,.35), 0 6px 14px rgba(16,185,129,.18);
+      --ring: rgba(16,185,129,.18);
+    }
+    .dark{
+      --bg: #0b1223;
+      --bg-2:#0f1a35;
+      --text:#e6f1ff;
+      --muted:#98a6bd;
+      --card: rgba(13,21,40,.84);
+      --card-2: rgba(13,21,40,.76);
+      --line: rgba(148,163,184,.15);
+      --chip-bg:#082f29; --chip-b:#0b7d66; --chip-text:#a7f3d0;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:'Inter', system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial, 'Noto Sans';
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at -10% 110%, rgba(20,184,166,.25), transparent 60%),
+        radial-gradient(900px 600px at 110% -10%, rgba(59,130,246,.18), transparent 60%),
+        linear-gradient(180deg,var(--bg-2) 0%, var(--bg) 45%, var(--bg) 100%);
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      transition: background .4s ease, color .3s ease;
+    }
+    @media (prefers-reduced-motion: reduce){
+      *{animation:none !important; transition:none !important}
+    }
+
+    /* animated blobs */
+    .blob{position:fixed; filter:blur(48px); opacity:.35; z-index:0; pointer-events:none; mix-blend-mode:multiply;}
+    .b1{background:radial-gradient(600px 400px at 20% 20%, rgba(34,197,94,.35), transparent 60%); inset:auto auto 40% -10%; width:60vw; height:40vh; animation:float 14s ease-in-out infinite;}
+    .b2{background:radial-gradient(600px 400px at 90% 10%, rgba(99,102,241,.28), transparent 60%); inset:-10% -10% auto auto; width:50vw; height:50vh; animation:float 18s ease-in-out infinite reverse;}
+    .dark .blob{mix-blend-mode:screen; opacity:.25}
+    @keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-10px)}100%{transform:translateY(0)}}
+
+    .grid{position:relative; z-index:1; min-height:100vh; display:grid; grid-template-columns:1fr; }
+    @media (min-width:1024px){ .grid{ grid-template-columns:1.15fr 1fr } }
+
+    /* left visual with parallax */
+    .left{ display:none }
+    @media (min-width:1024px){
+      .left{ display:block; position:relative; overflow:hidden; perspective: 800px; }
+      .layer{ position:absolute; inset:-2%; transform: translateZ(0); will-change: transform; }
+      .photo.layer{
+        background:
+          linear-gradient(120deg, rgba(2,6,23,.55), rgba(2,6,23,.2)),
+          url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1600&auto=format&fit=crop') center/cover no-repeat;
+        filter:saturate(1.05) contrast(1.02);
+        transform: scale(1.06);
+      }
+      .brand{position:absolute; top:36px; left:36px; color:#fff; display:flex; gap:.65rem; align-items:center; opacity:.95; z-index:2}
+      .brand .dot{width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);display:grid;place-items:center}
+      .hero{ position:absolute; left:0; right:0; bottom:0; padding:2.5rem 3rem 3rem 3rem; color:#fff; text-shadow:0 2px 5px rgba(0,0,0,.35); border-left:3px solid rgba(255,255,255,.65); margin:0 0 3rem 3rem; z-index:2 }
+    }
+    .editorial{font-family:'Playfair Display', Georgia, serif}
+
+    /* right column */
+    .right{ display:flex; align-items:center; justify-content:center; padding:3rem 1.25rem }
+    .shell{ width:min(980px, 96vw); }
+    .toolbar{ display:flex; justify-content:flex-end; align-items:center; margin-bottom:.75rem }
+    .toggle{ display:inline-flex; align-items:center; gap:.5rem; border:1px solid var(--line); background:var(--card); border-radius:999px; padding:.35rem .6rem; cursor:pointer; box-shadow: 0 6px 16px rgba(0,0,0,.04) }
+    .toggle .knob{ width:22px; height:22px; border-radius:999px; background:linear-gradient(135deg,#fff,#eaf6ff); border:1px solid rgba(0,0,0,.06) }
+    .dark .toggle .knob{ background:linear-gradient(135deg,#0b1223,#142137); border-color:rgba(255,255,255,.06) }
+
+    .card{
+      position:relative; border-radius:26px; padding:2rem; background:linear-gradient(180deg, var(--card), var(--card-2));
+      border:1px solid var(--line);
+      box-shadow: 0 20px 40px rgba(16,185,129,.12), 0 6px 20px rgba(0,0,0,.06);
+      overflow:hidden;
+      backdrop-filter: blur(8px);
+    }
+    .card::before{ content:''; position:absolute; inset:-2px; border-radius:inherit;
+      background:conic-gradient(from 0deg, rgba(16,185,129,.45), rgba(20,184,166,.35), rgba(59,130,246,.25), transparent 320deg);
+      filter:blur(22px); opacity:.25; z-index:-1; animation:spin 10s linear infinite;
+    }
+    @keyframes spin{ to{ transform:rotate(360deg) } }
+
+    .title{ font-family:'Playfair Display', Georgia, serif; font-weight:600; font-size:clamp(30px,3.2vw,42px);
+      background:linear-gradient(90deg, var(--leaf) 0%, var(--teal) 40%, var(--cyan) 70%, var(--blue) 100%);
+      -webkit-background-clip:text; background-clip:text; color:transparent; margin:.25rem 0 .35rem;
+    }
+    .subtitle{ color:var(--muted); text-align:center; margin:0 auto 1rem; max-width:50ch }
+    .ribbons{ display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; margin:.75rem 0 0 }
+    .ribbon{ padding:.45rem .7rem; font-size:.8rem; border-radius:999px; color:var(--chip-text);
+      background:linear-gradient(135deg,var(--chip-bg),rgba(167,243,208,.55)); border:1px solid var(--chip-b);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .ribbon:hover{ transform:translateY(-1px); box-shadow:var(--glow-main); filter:saturate(1.05) }
+
+    .shimmer{ position:relative; overflow:hidden }
+    .shimmer::after{ content:''; position:absolute; inset:0; transform:translateX(-120%); background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,.35) 25%, transparent 50%); animation:shimmer 3s infinite; pointer-events:none }
+    @keyframes shimmer{ 0%{ transform:translateX(-120%) } 60%{ transform:translateX(120%) } 100%{ transform:translateX(120%) } }
+
+    .cta{ display:flex; justify-content:center; gap:1rem; flex-wrap:wrap; margin:1.25rem 0 1.25rem; }
+    .btn{
+      display:inline-flex; align-items:center; gap:.6rem; border:none; border-radius:18px;
+      padding:1rem 1.25rem; cursor:pointer; color:#fff;
+      background:linear-gradient(135deg, var(--emerald), var(--teal));
+      box-shadow:var(--glow-main);
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .btn:hover{ transform:translateY(-2px); box-shadow:0 18px 38px rgba(16,185,129,.32), 0 6px 16px rgba(16,185,129,.18); filter:saturate(1.05) }
+    .btn:active{ transform:translateY(0) }
+    .btn .burst{ width:28px; height:28px; display:grid; place-items:center; border-radius:999px; background:linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,255,255,.1)); }
+
+    .tiles{ display:grid; grid-template-columns:1fr; gap:1rem; margin-top:.75rem }
+    @media (min-width:820px){ .tiles{ grid-template-columns:1fr 1fr } }
+
+    .tile{
+      position:relative; padding:1.1rem; border-radius:20px;
+      background:linear-gradient(180deg, var(--card), var(--card-2));
+      border:1px solid var(--line);
+      box-shadow: 0 10px 24px rgba(0,0,0,.06);
+      transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease;
+      overflow:hidden;
+    }
+    .tile::after{
+      content:''; position:absolute; right:-50px; top:-50px; width:160px; height:160px; border-radius:30px;
+      background:radial-gradient(closest-side at 30% 30%, rgba(16,185,129,.18), transparent 70%);
+      transform:rotate(35deg);
+    }
+    .tile:hover{ transform:translateY(-6px); box-shadow: 0 24px 44px rgba(16,185,129,.18); }
+    .tile h3{ margin:.1rem 0 .6rem; font-weight:800; letter-spacing:.02em; color:#0d9488 }
+    .dark .tile h3{ color:#7dd3fc }
+
+    .chips{ display:flex; flex-wrap:wrap; gap:.6rem }
+    .chip{ font-size:.85rem; padding:.45rem .7rem; border-radius:9999px; background:var(--chip-bg); border:1px solid var(--chip-b); color:var(--chip-text); transition: transform .2s ease, background .2s ease }
+    .chip:hover{ transform:translateY(-1px); filter:saturate(1.05) }
+
+    .mini{ display:grid; grid-template-columns:auto 1fr auto; gap:.75rem; align-items:center; border-radius:14px; padding:.9rem 1rem;
+      background:linear-gradient(180deg, #ffffff, #f6fff9); border:1px solid var(--line);
+    }
+    .dark .mini{ background:linear-gradient(180deg,#0f1a35,#0b1223) }
+    .lab{ font-size:.85rem; color:var(--muted) }
+    .spark{ width:130px; height:40px }
+    .spark polyline{ stroke-dasharray: 260; stroke-dashoffset: 260; animation: draw 2.5s ease forwards }
+    @keyframes draw{ to { stroke-dashoffset: 0 } }
+    .dots{ display:flex; gap:1.25rem; justify-content:space-between; margin-top:.6rem }
+    .dots .dot{ width:12px; height:12px; border-radius:999px; background:linear-gradient(135deg,#22c55e,#06b6d4); box-shadow:0 0 0 4px rgba(16,185,129,.15) }
+    .steps{ font-size:.8rem; color:var(--muted); text-align:center }
+
+    .list{ margin:0; padding-left:1rem; line-height:1.8; color:#37516a }
+    .dark .list{ color:#b8c7e6 }
+
+    footer{ text-align:center; padding:1.2rem; color:#617185 }
+    .dark footer{ color:#94a3b8 }
+
+    /* overlay */
+    .overlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:1rem; z-index:999 }
+    .overlay.show{ display:flex; background:rgba(2,6,23,.55); backdrop-filter: blur(6px) }
+    .modal{ width:min(92vw,680px) }
+    .contact{ border-radius:24px; background:linear-gradient(180deg, var(--card), var(--card-2)); border:1px solid var(--line); padding:1.25rem 1.25rem 1.5rem; position:relative; box-shadow: 0 20px 44px rgba(2,6,23,.35) }
+    .close{ position:absolute; top:12px; right:12px; border:none; background:transparent; cursor:pointer; color:#6b7280; font-size:18px }
+    .rows{ display:grid; gap:.8rem }
+    .row{ display:flex; align-items:center; justify-content:space-between; gap:1rem; border:1px solid var(--line); border-radius:14px; padding:.85rem 1rem; background:linear-gradient(180deg,#fff,#f8fffb) }
+    .dark .row{ background:linear-gradient(180deg,#0f1a35,#0b1223) }
+    .row b{ display:block; font-size:.95rem }
+    .actions{ display:flex; gap:.5rem; flex-wrap:wrap }
+    .pill{ border:1px solid var(--line); border-radius:9999px; padding:.45rem .8rem; background:linear-gradient(180deg,#fff,#f7fafc); cursor:pointer; transition:transform .2s ease }
+    .dark .pill{ background:linear-gradient(180deg,#0f1a35,#0b1223) }
+    .pill:hover{ transform:translateY(-1px) }
+    .accent-title{ text-align:center; margin:0 0 .75rem; font-family:'Playfair Display', Georgia, serif; font-size:28px;
+      background:linear-gradient(90deg, var(--leaf) 0%, var(--teal) 50%, var(--blue) 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  </style>
+</head>
+<body>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+
+  <main class="grid">
+    <section class="left" aria-label="Brand imagery">
+      <div class="layer photo" id="photoLayer" aria-hidden="true"></div>
+      <div class="brand shimmer">
+        <div class="dot">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 4l8 16L20 4" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+        <span class="editorial" style="font-size:22px; letter-spacing:.02em">VERTI</span>
+      </div>
+      <div class="hero">
+        <div style="display:flex;align-items:center;gap:.5rem;letter-spacing:.18em;text-transform:uppercase;font-size:.7rem;opacity:.92">
+          <div style="width:.45rem;height:.45rem;background:#34d399;border-radius:50%"></div>
+          <span>Verti Concierge</span>
+        </div>
+        <h2 class="editorial" style="font-size:clamp(32px,3.4vw,52px); font-weight:300">Your Interests<br/>Our Experts</h2>
+        <p style="max-width:42ch;opacity:.95">Our commitment to your interests, safety, and return on investment shapes every step of your journey.</p>
+      </div>
+    </section>
+
+    <section class="right">
+      <div class="shell">
+        <div class="toolbar">
+          <button id="themeToggle" class="toggle" aria-pressed="false" title="Toggle dark mode">
+            <span id="modeIcon">🌙</span>
+            <div class="knob"></div>
+          </button>
+        </div>
+        <div class="card shimmer" role="region" aria-labelledby="title">
+          <div style="text-align:center">
+            <div style="width:46px;height:46px;margin:0 auto .75rem;color:#10b981; display:grid;place-items:center; border-radius:14px; background:linear-gradient(135deg,#e6fff4,#d9fdf0)">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M3 11l9-7 9 7v7a2 2 0 0 1-2 2h-3v-6H8v6H5a 2 2 0 0 1-2-2v-7z"/>
+              </svg>
+            </div>
+            <h1 id="title" class="title">Client Portal</h1>
+            <p class="subtitle">We’re here to help you buy safely and smartly—reach out to get started.</p>
+            <div class="ribbons">
+              <span class="ribbon">Concierge Analysis</span>
+              <span class="ribbon">Offer Readiness</span>
+              <span class="ribbon">Local Insights</span>
+            </div>
+          </div>
+
+          <div class="cta">
+            <button class="btn" id="contactKamBtn">
+              <span class="burst">💬</span>
+              <span>Contact Kam</span>
+            </button>
+          </div>
+
+          <div class="tiles">
+            <article class="tile">
+              <h3>Quick Facts</h3>
+              <div class="chips">
+                <span class="chip">New listings daily</span>
+                <span class="chip">Rapid tour windows</span>
+                <span class="chip">1:1 concierge</span>
+                <span class="chip">Offer-ready packet</span>
+              </div>
+            </article>
+
+            <article class="tile">
+              <h3>Market Snapshot</h3>
+              <div class="mini">
+                <div>
+                  <div style="font-weight:800">Avg Days on Market</div>
+                  <div class="lab">Rolling 30 days</div>
+                </div>
+                <svg class="spark" viewBox="0 0 130 40" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline fill="none" stroke="#10b981" stroke-width="2"
+                    points="0,26 10,28 20,22 30,20 40,16 50,17 60,14 70,16 80,13 90,12 100,14 110,11 120,10 130,12"/>
+                </svg>
+                <div style="text-align:right">
+                  <div style="font-weight:800">12d</div>
+                  <div class="lab" style="color:#10b981">-3d vs last week</div>
+                </div>
+              </div>
+              <div class="dots">
+                <div class="steps"><div class="dot"></div>Brief</div>
+                <div class="steps"><div class="dot"></div>Tour</div>
+                <div class="steps"><div class="dot"></div>Shortlist</div>
+                <div class="steps"><div class="dot"></div>Offer</div>
+              </div>
+            </article>
+
+            <article class="tile">
+              <h3>What you’ll get</h3>
+              <ul class="list">
+                <li>Safer-area focus & community insights</li>
+                <li>Budget-aware matches & negotiation strategy</li>
+                <li>Off-market scouting and private tours</li>
+                <li>Offer-readiness walkthrough (docs & timelines)</li>
+              </ul>
+            </article>
+
+            <article class="tile">
+              <h3>Next steps</h3>
+              <ol class="list">
+                <li>Share your brief with us</li>
+                <li>Schedule a call with Kam</li>
+                <li>Review shortlists & comps</li>
+                <li>Align financing plan</li>
+              </ol>
+            </article>
+          </div>
+        </div>
+        <footer>Verti — Concierge Real Estate</footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- Contact Kam overlay -->
+  <div id="contactOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <div class="modal">
+      <div class="contact">
+        <button class="close" aria-label="Close contact dialog" onclick="toggleOverlay('contactOverlay', false)">✕</button>
+        <h3 id="contactTitle" class="accent-title">Contact Kam</h3>
+        <div class="rows">
+          <div class="row">
+            <div>
+              <b>Email</b>
+              <div><a id="kamEmailLink" href="mailto:kam@liveverti.com" style="color:#0d9488">kam@liveverti.com</a></div>
+            </div>
+            <div class="actions">
+              <a class="pill" href="mailto:kam@liveverti.com">Email Kam</a>
+              <button class="pill" onclick="copyToClipboard('kam@liveverti.com')">Copy</button>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <b>Phone</b>
+              <div><a id="kamPhoneLink" href="tel:+13125225507" style="color:#0d9488">(312) 522-5507</a></div>
+            </div>
+            <div class="actions">
+              <a class="pill" href="tel:+13125225507">Call</a>
+              <button class="pill" onclick="copyToClipboard('312-522-5507')">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center; font-size:.9rem; color:#64748b; margin-top:.8rem;">Response within 24 hours.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // theme toggle + persist
+    const root = document.documentElement;
+    const toggle = document.getElementById('themeToggle');
+    const icon = document.getElementById('modeIcon');
+    const saved = localStorage.getItem('verti-theme');
+    if(saved === 'dark'){ root.classList.add('dark'); toggle.setAttribute('aria-pressed','true'); icon.textContent='☀️'; }
+
+    toggle.addEventListener('click', () => {
+      const isDark = root.classList.toggle('dark');
+      toggle.setAttribute('aria-pressed', String(isDark));
+      icon.textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('verti-theme', isDark ? 'dark' : 'light');
+    });
+
+    // parallax for hero image (subtle)
+    const photo = document.getElementById('photoLayer');
+    let lastY = window.scrollY;
+    function onScroll(){
+      const y = window.scrollY;
+      const delta = Math.max(-30, Math.min(30, (y - lastY) * 0.1));
+      photo && (photo.style.transform = `translateY(${y * 0.06}px) scale(1.06)`);
+      lastY = y;
+    }
+    window.addEventListener('scroll', onScroll, { passive:true });
+
+    // CTA actions
+    function toggleOverlay(id, show){ const el=document.getElementById(id); if(!el) return; show?el.classList.add('show'):el.classList.remove('show'); }
+    document.getElementById('contactKamBtn').addEventListener('click', () => {
+      document.getElementById('kamEmailLink').textContent = 'kam@liveverti.com';
+      document.getElementById('kamEmailLink').setAttribute('href','mailto:kam@liveverti.com');
+      document.getElementById('kamPhoneLink').textContent = '(312) 522-5507';
+      document.getElementById('kamPhoneLink').setAttribute('href','tel:+13125225507');
+      toggleOverlay('contactOverlay', true);
+    });
+    async function copyToClipboard(text){ try{ await navigator.clipboard.writeText(text); alert('Copied to clipboard'); } catch{ alert('Copy failed'); } }
+
+    // subtle cursor glow
+    window.addEventListener('mousemove', e => { document.documentElement.style.setProperty('--cx', e.clientX+'px'); document.documentElement.style.setProperty('--cy', e.clientY+'px'); });
+  </script>
+</body>
+</html>
